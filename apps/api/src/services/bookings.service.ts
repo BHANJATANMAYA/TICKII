@@ -162,3 +162,68 @@ export async function listUserBookings(userId: string): Promise<SerializedBookin
 
   return bookings.map(serializeBooking);
 }
+
+/**
+ * Atomically cancel a CONFIRMED booking before its event starts and restore seats.
+ */
+export async function cancelBooking(
+  bookingId: string,
+  userId: string,
+): Promise<SerializedBooking> {
+  const prisma = getPrisma();
+  const now = new Date();
+
+  const cancelled = await prisma.$transaction(async (tx) => {
+    // Atomic CAS transitions CONFIRMED -> CANCELLED under PostgreSQL row lock.
+    const transitioned = await tx.booking.updateMany({
+      where: {
+        id: bookingId,
+        userId,
+        status: 'CONFIRMED',
+      },
+      data: {
+        status: 'CANCELLED',
+        cancelledAt: now,
+      },
+    });
+
+    if (transitioned.count === 0) {
+      const existing = await tx.booking.findUnique({
+        where: { id: bookingId },
+        select: { id: true, userId: true, status: true },
+      });
+
+      if (!existing) {
+        throw new HttpError(404, 'Booking not found');
+      }
+      if (existing.userId !== userId) {
+        throw new HttpError(403, 'You do not have permission to cancel this booking');
+      }
+      throw new HttpError(409, 'Booking is already cancelled');
+    }
+
+    const updatedBooking = await tx.booking.findUniqueOrThrow({
+      where: { id: bookingId },
+      include: {
+        event: {
+          select: bookingEventSelect,
+        },
+      },
+    });
+
+    if (updatedBooking.event.startsAt <= now) {
+      throw new HttpError(400, 'Cannot cancel booking after event has started');
+    }
+
+    await tx.event.update({
+      where: { id: updatedBooking.eventId },
+      data: {
+        availableSeats: { increment: updatedBooking.ticketCount },
+      },
+    });
+
+    return updatedBooking;
+  });
+
+  return serializeBooking(cancelled);
+}

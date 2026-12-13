@@ -18,9 +18,11 @@
     "test": "npm run test --workspaces --if-present",
     "test:api": "npm run test --workspace=@event-booking/api",
     "test:web": "npm run test --workspace=@event-booking/web",
+    "test:e2e": "npm run test:e2e --workspace=@event-booking/web",
     "db:up": "docker compose up -d postgres",
     "db:down": "docker compose down",
     "db:logs": "docker compose logs -f postgres",
+    "db:seed": "npm run db:seed --workspace=@event-booking/api",
     "prisma:generate": "npm run prisma:generate --workspace=@event-booking/api",
     "prisma:migrate": "npm run prisma:migrate --workspace=@event-booking/api"
   }

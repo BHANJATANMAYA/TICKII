@@ -110,7 +110,8 @@ describe('TICKII SPA flows', () => {
 
     vi.spyOn(globalThis, 'fetch')
       .mockResolvedValueOnce(jsonResponse({ event: sampleEvent }))
-      .mockResolvedValueOnce(jsonResponse({ error: 'Not enough seats available' }, 409));
+      .mockResolvedValueOnce(jsonResponse({ error: 'Not enough seats available' }, 409))
+      .mockResolvedValueOnce(jsonResponse({ event: { ...sampleEvent, availableSeats: 2 } }));
 
     render(
       <MemoryRouter initialEntries={['/events/evt-1']}>

@@ -18,7 +18,7 @@ export function EventMetadataFields({
   idPrefix,
   values,
   onChange,
-  inputClassName = 'mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm',
+  inputClassName = 'mt-1 w-full border border-zinc-200 bg-zinc-50/70 px-3 py-2 text-sm text-zinc-950 transition focus:border-zinc-950 focus:bg-white focus:outline-none',
 }: EventMetadataFieldsProps) {
   return (
     <>

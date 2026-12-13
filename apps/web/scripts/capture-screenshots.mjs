@@ -195,6 +195,7 @@ async function run() {
     // 1. Public discovery (desktop)
     await page.goto(baseUrl);
     await page.getByText('Midnight Jazz Collective').waitFor();
+    await page.waitForTimeout(1000);
     await page.screenshot({
       path: path.join(screenshotsDir, '01-events-desktop.png'),
       fullPage: true,
@@ -248,6 +249,7 @@ async function run() {
     // 5. Public discovery (mobile)
     await mPage.goto(baseUrl);
     await mPage.getByText('Midnight Jazz Collective').waitFor();
+    await mPage.waitForTimeout(1000);
     await mPage.screenshot({
       path: path.join(screenshotsDir, '05-events-mobile.png'),
       fullPage: true,

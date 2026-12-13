@@ -7,4 +7,19 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-// TODO(Phase 2+): Define User, Event, and Booking models via TDD.
+enum Role {
+  USER
+  ADMIN
+}
+
+model User {
+  id           String   @id @default(cuid())
+  name         String
+  email        String   @unique
+  passwordHash String   @map("password_hash")
+  role         Role     @default(USER)
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  @@map("users")
+}

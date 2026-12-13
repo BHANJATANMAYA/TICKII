@@ -2,7 +2,7 @@
 
 Full-stack TDD Event Ticket Booking System built as a TypeScript monorepo using npm workspaces (`apps/api` and `apps/web`).
 
-> **Status:** Phase 2 (Authentication API) complete; Events, Bookings, and Frontend SPA pending subsequent phases.
+> **Status:** Phase 3 (Events API) complete; Bookings/Cancellations and Frontend SPA pending subsequent phases.
 
 ## Planned Tech Stack
 
@@ -16,6 +16,13 @@ Full-stack TDD Event Ticket Booking System built as a TypeScript monorepo using 
 - **Authentication (`apps/api`)**:
   - `POST /api/auth/register` — validates `name`, `email`, and `password`, hashes passwords with `bcryptjs`, rejects duplicate emails (`409`), enforces `USER` role, and returns safe user fields + signed JWT (`201`).
   - `POST /api/auth/login` — verifies email/password credentials and returns safe user fields + signed JWT (`200`), or `401` for invalid credentials.
+- **Events (`apps/api`)**:
+  - `GET /api/events` — public listing of upcoming (`startsAt > now`), non-deleted events ordered deterministically (`startsAt ASC, id ASC`). Supports composable query params: `q`, `name`, `venue`, `category`, `date` (`YYYY-MM-DD`), `startDate`, `endDate`, `minPrice`, `maxPrice`. Returns `{ events: SerializedEvent[] }`.
+  - `GET /api/events/:id` — public single active event lookup (`200` `{ event }`, `404` if missing or soft-deleted).
+  - `POST /api/events` *(JWT + `ADMIN`)* — creates event with unique `eventCode`, PostgreSQL `Decimal(10, 2)` `ticketPrice` (serialized as 2-decimal string), and initializes `availableSeats = totalSeats` (`201` `{ event }`).
+  - `PATCH /api/events/:id` *(JWT + `ADMIN`)* — updates mutable fields (`eventCode`, `name`, `venue`, `category`, `startsAt`, `ticketPrice`); rejects direct `totalSeats`/`availableSeats` modifications (`400`).
+  - `POST /api/events/:id/seats` *(JWT + `ADMIN`)* — accepts `{ additionalSeats }` (positive integer) and atomically increments both `totalSeats` and `availableSeats` (`200` `{ event }`).
+  - `DELETE /api/events/:id` *(JWT + `ADMIN`)* — soft-deletes event by setting `deletedAt` while keeping the database row (`200` `{ event }`).
 
 ## Repository Structure
 
@@ -74,7 +81,8 @@ Full-stack TDD Event Ticket Booking System built as a TypeScript monorepo using 
 
 - [x] Phase 1: Fresh TypeScript monorepo & PostgreSQL Docker setup
 - [x] Phase 2: Authentication (`POST /api/auth/register`, `POST /api/auth/login`) via TDD
-- [ ] Phase 3+: Events CRUD, Seat Management, Bookings & Cancellations (`apps/api`)
+- [x] Phase 3: Events Admin CRUD, Add Seats, and Upcoming Discovery/Search (`apps/api`) via TDD
+- [ ] Phase 4+: Bookings & Cancellations (`apps/api`)
 - [ ] React + Tailwind SPA (`apps/web`)
 - [ ] Playwright E2E test suite
 - [ ] Test report summary

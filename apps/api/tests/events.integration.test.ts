@@ -373,10 +373,13 @@ describe('Events API (/api/events)', () => {
       expect(rows).toHaveLength(1);
       expect(rows[0]!.deleted_at).not.toBeNull();
 
-      // Hidden from public discovery
+      // Hidden from public discovery and detail lookup
       const listRes = await request(app).get('/api/events');
       expect(listRes.status).toBe(200);
       expect(listRes.body.events.map((e: { id: string }) => e.id)).not.toContain(eventId);
+
+      const getDeleted = await request(app).get(`/api/events/${eventId}`);
+      expect(getDeleted.status).toBe(404);
 
       // Mutations and second delete fail with 404
       const updateDeleted = await request(app)
@@ -553,7 +556,7 @@ describe('Events API (/api/events)', () => {
       ]);
     });
 
-    it('rejects invalid query ranges with 400', async () => {
+    it('rejects invalid query ranges and invalid calendar dates with 400', async () => {
       const badPriceRange = await request(app).get('/api/events').query({
         minPrice: '100.00',
         maxPrice: '50.00',
@@ -565,6 +568,11 @@ describe('Events API (/api/events)', () => {
         endDate: '2027-05-01',
       });
       expect(badDateRange.status).toBe(400);
+
+      const badCalendarDate = await request(app).get('/api/events').query({
+        date: '2027-02-30',
+      });
+      expect(badCalendarDate.status).toBe(400);
     });
   });
 });

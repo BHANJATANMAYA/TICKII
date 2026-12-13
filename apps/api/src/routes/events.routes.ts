@@ -14,7 +14,7 @@ import {
   addSeatsSchema,
   createEventSchema,
   parseEventFilters,
-  requireEventId,
+  requireParamId,
   updateEventSchema,
 } from '../validators/events.validator.js';
 
@@ -33,7 +33,7 @@ export function createEventsRouter(): Router {
   router.get(
     '/:id',
     asyncHandler(async (req, res) => {
-      const event = await getEventById(requireEventId(req.params.id));
+      const event = await getEventById(requireParamId(req.params.id, 'event'));
       res.status(200).json({ event });
     }),
   );
@@ -70,7 +70,7 @@ export function createEventsRouter(): Router {
         throw new HttpError(400, 'At least one updatable field is required');
       }
 
-      const event = await updateEvent(requireEventId(req.params.id), payload);
+      const event = await updateEvent(requireParamId(req.params.id, 'event'), payload);
       res.status(200).json({ event });
     }),
   );
@@ -80,7 +80,7 @@ export function createEventsRouter(): Router {
     requireAuth,
     requireRole('ADMIN'),
     asyncHandler(async (req, res) => {
-      const event = await softDeleteEvent(requireEventId(req.params.id));
+      const event = await softDeleteEvent(requireParamId(req.params.id, 'event'));
       res.status(200).json({ event });
     }),
   );
@@ -91,7 +91,7 @@ export function createEventsRouter(): Router {
     requireRole('ADMIN'),
     asyncHandler(async (req, res) => {
       const { additionalSeats } = addSeatsSchema.parse(req.body);
-      const event = await addEventSeats(requireEventId(req.params.id), additionalSeats);
+      const event = await addEventSeats(requireParamId(req.params.id, 'event'), additionalSeats);
       res.status(200).json({ event });
     }),
   );

@@ -1,9 +1,9 @@
 import { Router } from 'express';
-import { HttpError } from '../errors/http-error.js';
 import { requireAuth } from '../middleware/auth.js';
 import { cancelBooking, createBooking, listUserBookings } from '../services/bookings.service.js';
 import { asyncHandler } from '../utils/async-handler.js';
 import { createBookingSchema } from '../validators/bookings.validator.js';
+import { requireParamId } from '../validators/params.js';
 
 export function createBookingsRouter(): Router {
   const router = Router();
@@ -34,11 +34,10 @@ export function createBookingsRouter(): Router {
   router.post(
     '/:id/cancel',
     asyncHandler(async (req, res) => {
-      const id = req.params.id;
-      if (typeof id !== 'string' || id.trim().length === 0) {
-        throw new HttpError(400, 'Valid booking id is required');
-      }
-      const booking = await cancelBooking(id, req.user!.sub);
+      const booking = await cancelBooking(
+        requireParamId(req.params.id, 'booking'),
+        req.user!.sub,
+      );
       res.status(200).json({ booking });
     }),
   );

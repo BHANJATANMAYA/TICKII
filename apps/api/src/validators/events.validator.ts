@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { HttpError } from '../errors/http-error.js';
 import type { ListUpcomingEventsFilters } from '../services/events.service.js';
 import { parseDecimalPrice } from '../utils/money.js';
+export { requireParamId } from './params.js';
 
 const DATE_ONLY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -77,13 +78,6 @@ function parseBoundaryDate(raw: string, bound: 'start' | 'end', fieldName: strin
     throw new HttpError(400, `${fieldName} must be a valid ISO date`);
   }
   return parsed;
-}
-
-export function requireEventId(raw: string | string[] | undefined): string {
-  if (typeof raw !== 'string' || raw.trim().length === 0) {
-    throw new HttpError(400, 'Valid event id is required');
-  }
-  return raw;
 }
 
 export function parseEventFilters(query: Record<string, unknown>): ListUpcomingEventsFilters {

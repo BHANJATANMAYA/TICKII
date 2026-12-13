@@ -2,7 +2,7 @@
 
 Full-stack TDD Event Ticket Booking System built as a TypeScript monorepo using npm workspaces (`apps/api` and `apps/web`).
 
-> **Status:** Phase 4 (Bookings Creation & Own Listing API) complete; Booking Cancellation and Frontend SPA pending subsequent phases.
+> **Status:** Phase 5 (Booking Cancellation API) complete; Frontend SPA and Playwright E2E pending subsequent phases.
 
 ## Planned Tech Stack
 
@@ -26,6 +26,7 @@ Full-stack TDD Event Ticket Booking System built as a TypeScript monorepo using 
 - **Bookings (`apps/api`)**:
   - `POST /api/bookings` *(JWT)* — accepts `{ eventId, ticketCount }` (positive integer), rejects past/started (`400`) or missing/soft-deleted (`404`) events, atomically decrements `availableSeats` inside a PostgreSQL transaction (returning `409` on insufficient seats), and stores a `CONFIRMED` booking with `unitPrice` snapshot, Decimal `totalPrice`, and `bookedAt` timestamp (`201` `{ booking }`).
   - `GET /api/bookings/me` *(JWT)* — returns the authenticated user's own bookings ordered newest first (`bookedAt DESC, id DESC`) with event summary (`200` `{ bookings }`).
+  - `POST /api/bookings/:id/cancel` *(JWT, booking owner only)* — atomically transitions `CONFIRMED` → `CANCELLED` before `startsAt`, sets `cancelledAt`, preserves price snapshots, and restores exact `ticketCount` seats (`200` `{ booking }`, `403` for non-owners, `404` if missing, `400` if event started, `409` if already cancelled).
 
 ## Repository Structure
 
@@ -86,7 +87,8 @@ Full-stack TDD Event Ticket Booking System built as a TypeScript monorepo using 
 - [x] Phase 2: Authentication (`POST /api/auth/register`, `POST /api/auth/login`) via TDD
 - [x] Phase 3: Events Admin CRUD, Add Seats, and Upcoming Discovery/Search (`apps/api`) via TDD
 - [x] Phase 4: Bookings Creation & Own-Bookings Listing (`apps/api`) via TDD
-- [ ] Phase 5+: Booking Cancellation (`apps/api`) & Frontend SPA (`apps/web`)
+- [x] Phase 5: Booking Cancellation & Atomic Seat Restoration (`apps/api`) via TDD
+- [ ] Phase 6+: Frontend SPA (`apps/web`) & Playwright E2E Suite
 - [ ] React + Tailwind SPA (`apps/web`)
 - [ ] Playwright E2E test suite
 - [ ] Test report summary

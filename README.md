@@ -2,7 +2,7 @@
 
 Full-stack TDD Event Ticket Booking System built as a TypeScript monorepo using npm workspaces (`apps/api` and `apps/web`).
 
-> **Status:** Phase 3 (Events API) complete; Bookings/Cancellations and Frontend SPA pending subsequent phases.
+> **Status:** Phase 4 (Bookings Creation & Own Listing API) complete; Booking Cancellation and Frontend SPA pending subsequent phases.
 
 ## Planned Tech Stack
 
@@ -23,6 +23,9 @@ Full-stack TDD Event Ticket Booking System built as a TypeScript monorepo using 
   - `PATCH /api/events/:id` *(JWT + `ADMIN`)* — updates mutable fields (`eventCode`, `name`, `venue`, `category`, `startsAt`, `ticketPrice`); rejects direct `totalSeats`/`availableSeats` modifications (`400`).
   - `POST /api/events/:id/seats` *(JWT + `ADMIN`)* — accepts `{ additionalSeats }` (positive integer) and atomically increments both `totalSeats` and `availableSeats` (`200` `{ event }`).
   - `DELETE /api/events/:id` *(JWT + `ADMIN`)* — soft-deletes event by setting `deletedAt` while keeping the database row (`200` `{ event }`).
+- **Bookings (`apps/api`)**:
+  - `POST /api/bookings` *(JWT)* — accepts `{ eventId, ticketCount }` (positive integer), rejects past/started (`400`) or missing/soft-deleted (`404`) events, atomically decrements `availableSeats` inside a PostgreSQL transaction (returning `409` on insufficient seats), and stores a `CONFIRMED` booking with `unitPrice` snapshot, Decimal `totalPrice`, and `bookedAt` timestamp (`201` `{ booking }`).
+  - `GET /api/bookings/me` *(JWT)* — returns the authenticated user's own bookings ordered newest first (`bookedAt DESC, id DESC`) with event summary (`200` `{ bookings }`).
 
 ## Repository Structure
 
@@ -82,7 +85,8 @@ Full-stack TDD Event Ticket Booking System built as a TypeScript monorepo using 
 - [x] Phase 1: Fresh TypeScript monorepo & PostgreSQL Docker setup
 - [x] Phase 2: Authentication (`POST /api/auth/register`, `POST /api/auth/login`) via TDD
 - [x] Phase 3: Events Admin CRUD, Add Seats, and Upcoming Discovery/Search (`apps/api`) via TDD
-- [ ] Phase 4+: Bookings & Cancellations (`apps/api`)
+- [x] Phase 4: Bookings Creation & Own-Bookings Listing (`apps/api`) via TDD
+- [ ] Phase 5+: Booking Cancellation (`apps/api`) & Frontend SPA (`apps/web`)
 - [ ] React + Tailwind SPA (`apps/web`)
 - [ ] Playwright E2E test suite
 - [ ] Test report summary

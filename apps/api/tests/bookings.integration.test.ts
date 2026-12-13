@@ -324,6 +324,25 @@ describe('Bookings API (/api/bookings)', () => {
       const eventAfter = await request(app).get(`/api/events/${event.id}`);
       expect(eventAfter.body.event.availableSeats).toBe(1);
     });
+
+    it('computes exact Decimal totalPrice without JS float rounding error (0.10 * 3 = 0.30)', async () => {
+      const adminToken = await createAdminAndLogin();
+      const event = await createUpcomingEvent(adminToken, {
+        eventCode: 'DEC-01',
+        ticketPrice: '0.10',
+        totalSeats: 10,
+      });
+      const user = await registerUser('DecimalUser', 'decimal@tickii.test');
+
+      const res = await request(app)
+        .post('/api/bookings')
+        .set('Authorization', `Bearer ${user.token}`)
+        .send({ eventId: event.id, ticketCount: 3 });
+
+      expect(res.status).toBe(201);
+      expect(res.body.booking.unitPrice).toBe('0.10');
+      expect(res.body.booking.totalPrice).toBe('0.30');
+    });
   });
 
   describe('GET /api/bookings/me (Ordering)', () => {

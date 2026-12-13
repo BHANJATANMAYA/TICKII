@@ -1,4 +1,4 @@
-import type { Booking, BookingStatus } from '@prisma/client';
+import { Prisma, type Booking, type BookingStatus } from '@prisma/client';
 import { getPrisma } from '../db/prisma.js';
 import { HttpError } from '../errors/http-error.js';
 
@@ -83,61 +83,68 @@ export async function createBooking(input: CreateBookingInput): Promise<Serializ
   const prisma = getPrisma();
   const now = new Date();
 
-  const created = await prisma.$transaction(async (tx) => {
-    // Conditional UPDATE acquires a row lock in PostgreSQL and re-checks seat availability.
-    const decremented = await tx.event.updateMany({
-      where: {
-        id: input.eventId,
-        deletedAt: null,
-        startsAt: { gt: now },
-        availableSeats: { gte: input.ticketCount },
-      },
-      data: {
-        availableSeats: { decrement: input.ticketCount },
-      },
-    });
-
-    if (decremented.count === 0) {
-      const event = await tx.event.findUnique({
-        where: { id: input.eventId },
-        select: { id: true, deletedAt: true, startsAt: true, availableSeats: true },
+  try {
+    const created = await prisma.$transaction(async (tx) => {
+      // Conditional UPDATE acquires a row lock in PostgreSQL and re-checks seat availability.
+      const decremented = await tx.event.updateMany({
+        where: {
+          id: input.eventId,
+          deletedAt: null,
+          startsAt: { gt: now },
+          availableSeats: { gte: input.ticketCount },
+        },
+        data: {
+          availableSeats: { decrement: input.ticketCount },
+        },
       });
 
-      if (!event || event.deletedAt !== null) {
-        throw new HttpError(404, 'Event not found');
+      if (decremented.count === 0) {
+        const event = await tx.event.findUnique({
+          where: { id: input.eventId },
+          select: { id: true, deletedAt: true, startsAt: true, availableSeats: true },
+        });
+
+        if (!event || event.deletedAt !== null) {
+          throw new HttpError(404, 'Event not found');
+        }
+        if (event.startsAt <= now) {
+          throw new HttpError(400, 'Cannot book a past or already started event');
+        }
+        throw new HttpError(409, 'Not enough seats available');
       }
-      if (event.startsAt <= now) {
-        throw new HttpError(400, 'Cannot book a past or already started event');
-      }
-      throw new HttpError(409, 'Not enough seats available');
-    }
 
-    const event = await tx.event.findUniqueOrThrow({
-      where: { id: input.eventId },
-      select: { ticketPrice: true },
-    });
+      const event = await tx.event.findUniqueOrThrow({
+        where: { id: input.eventId },
+        select: { ticketPrice: true },
+      });
 
-    const unitPrice = event.ticketPrice;
-    const totalPrice = unitPrice.mul(input.ticketCount);
+      const unitPrice = event.ticketPrice;
+      const totalPrice = unitPrice.mul(input.ticketCount);
 
-    return tx.booking.create({
-      data: {
-        userId: input.userId,
-        eventId: input.eventId,
-        ticketCount: input.ticketCount,
-        unitPrice,
-        totalPrice,
-        status: 'CONFIRMED',
-      },
-      include: {
-        event: {
-          select: bookingEventSelect,
+      return tx.booking.create({
+        data: {
+          userId: input.userId,
+          eventId: input.eventId,
+          ticketCount: input.ticketCount,
+          unitPrice,
+          totalPrice,
+          status: 'CONFIRMED',
         },
-      },
+        include: {
+          event: {
+            select: bookingEventSelect,
+          },
+        },
+      });
     });
-  });
 
-  return serializeBooking(created);
+    return serializeBooking(created);
+  } catch (err) {
+    if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2003') {
+      throw new HttpError(401, 'Authenticated user no longer exists');
+    }
+    throw err;
+  }
 }
 
 /** Return all bookings owned by the authenticated user, newest first. */

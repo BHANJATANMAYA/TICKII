@@ -1,0 +1,27 @@
+{
+  "name": "event-ticket-booking-system",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Full-stack TDD Event Ticket Booking System monorepo",
+  "engines": {
+    "node": ">=22.16.0",
+    "npm": ">=10.0.0"
+  },
+  "workspaces": [
+    "apps/*"
+  ],
+  "scripts": {
+    "dev:api": "npm run dev --workspace=@event-booking/api",
+    "dev:web": "npm run dev --workspace=@event-booking/web",
+    "build": "npm run build --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "test:api": "npm run test --workspace=@event-booking/api",
+    "test:web": "npm run test --workspace=@event-booking/web",
+    "db:up": "docker compose up -d postgres",
+    "db:down": "docker compose down",
+    "db:logs": "docker compose logs -f postgres",
+    "prisma:generate": "npm run prisma:generate --workspace=@event-booking/api",
+    "prisma:migrate": "npm run prisma:migrate --workspace=@event-booking/api"
+  }
+}

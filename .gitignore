@@ -11,9 +11,11 @@ build/
 # Environment variables (never commit real secrets)
 .env
 .env.local
+.env.test
 .env.*.local
 apps/*/.env
 apps/*/.env.local
+apps/*/.env.test
 
 # Logs
 logs/

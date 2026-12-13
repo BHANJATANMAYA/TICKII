@@ -1,12 +1,6 @@
-import { PrismaClient } from '@prisma/client';
+import { getPrisma } from '../../src/db/prisma.js';
 
-export const prisma = new PrismaClient({
-  datasources: {
-    db: {
-      url: process.env.DATABASE_URL,
-    },
-  },
-});
+export const prisma = getPrisma();
 
 export async function resetAuthTables(): Promise<void> {
   await prisma.$executeRawUnsafe('TRUNCATE TABLE "users" RESTART IDENTITY CASCADE');

@@ -23,3 +23,21 @@ model User {
 
   @@map("users")
 }
+
+model Event {
+  id             String    @id @default(cuid())
+  eventCode      String    @unique @map("event_code")
+  name           String
+  venue          String
+  category       String
+  startsAt       DateTime  @map("starts_at")
+  ticketPrice    Decimal   @map("ticket_price") @db.Decimal(10, 2)
+  totalSeats     Int       @map("total_seats")
+  availableSeats Int       @map("available_seats")
+  deletedAt      DateTime? @map("deleted_at")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+
+  @@index([startsAt, deletedAt])
+  @@map("events")
+}

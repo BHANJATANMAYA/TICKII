@@ -8,22 +8,20 @@ import {
   fetchUpcomingEvents,
   updateAdminEvent,
 } from '../api/client';
+import {
+  EventMetadataFields,
+  type EventMetadataFormState,
+} from '../components/EventMetadataFields';
 import { useAuth } from '../context/AuthContext';
 import type { EventItem } from '../types/api';
 import { formatDateTime, toDateTimeLocalValue } from '../utils/dates';
 import { formatCurrency } from '../utils/money';
 
-interface EventFormState {
-  eventCode: string;
-  name: string;
-  venue: string;
-  category: string;
-  startsAtLocal: string;
-  ticketPrice: string;
+interface CreateEventFormState extends EventMetadataFormState {
   totalSeats: string;
 }
 
-const INITIAL_CREATE_STATE: EventFormState = {
+const INITIAL_CREATE_STATE: CreateEventFormState = {
   eventCode: '',
   name: '',
   venue: '',
@@ -31,6 +29,15 @@ const INITIAL_CREATE_STATE: EventFormState = {
   startsAtLocal: '',
   ticketPrice: '',
   totalSeats: '100',
+};
+
+const INITIAL_EDIT_STATE: EventMetadataFormState = {
+  eventCode: '',
+  name: '',
+  venue: '',
+  category: '',
+  startsAtLocal: '',
+  ticketPrice: '',
 };
 
 export function AdminPage() {
@@ -41,18 +48,11 @@ export function AdminPage() {
   const [error, setError] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
 
-  const [createForm, setCreateForm] = useState<EventFormState>(INITIAL_CREATE_STATE);
+  const [createForm, setCreateForm] = useState<CreateEventFormState>(INITIAL_CREATE_STATE);
   const [creating, setCreating] = useState(false);
 
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [editForm, setEditForm] = useState<Omit<EventFormState, 'totalSeats'>>({
-    eventCode: '',
-    name: '',
-    venue: '',
-    category: '',
-    startsAtLocal: '',
-    ticketPrice: '',
-  });
+  const [editForm, setEditForm] = useState<EventMetadataFormState>(INITIAL_EDIT_STATE);
   const [savingEdit, setSavingEdit] = useState(false);
 
   const [seatInputs, setSeatInputs] = useState<Record<string, string>>({});
@@ -254,108 +254,26 @@ export function AdminPage() {
       <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
         <h2 className="text-lg font-semibold text-slate-900">Create New Event</h2>
         <form onSubmit={handleCreate} className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          <div>
-            <label htmlFor="create-code" className="block text-xs font-medium text-slate-700">
-              Event Code
-            </label>
-            <input
-              id="create-code"
-              type="text"
-              required
-              placeholder="CONF-2027"
-              value={createForm.eventCode}
-              onChange={(e) => setCreateForm((p) => ({ ...p, eventCode: e.target.value }))}
-              className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-            />
-          </div>
+          <EventMetadataFields
+            idPrefix="create"
+            values={createForm}
+            onChange={(field, value) => setCreateForm((p) => ({ ...p, [field]: value }))}
+          />
 
           <div>
-            <label htmlFor="create-name" className="block text-xs font-medium text-slate-700">
-              Name
+            <label htmlFor="create-seats" className="block text-xs font-medium text-slate-700">
+              Total Seats
             </label>
             <input
-              id="create-name"
-              type="text"
+              id="create-seats"
+              type="number"
+              min={1}
+              step={1}
               required
-              value={createForm.name}
-              onChange={(e) => setCreateForm((p) => ({ ...p, name: e.target.value }))}
+              value={createForm.totalSeats}
+              onChange={(e) => setCreateForm((p) => ({ ...p, totalSeats: e.target.value }))}
               className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
             />
-          </div>
-
-          <div>
-            <label htmlFor="create-venue" className="block text-xs font-medium text-slate-700">
-              Venue
-            </label>
-            <input
-              id="create-venue"
-              type="text"
-              required
-              value={createForm.venue}
-              onChange={(e) => setCreateForm((p) => ({ ...p, venue: e.target.value }))}
-              className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-            />
-          </div>
-
-          <div>
-            <label htmlFor="create-category" className="block text-xs font-medium text-slate-700">
-              Category
-            </label>
-            <input
-              id="create-category"
-              type="text"
-              required
-              value={createForm.category}
-              onChange={(e) => setCreateForm((p) => ({ ...p, category: e.target.value }))}
-              className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-            />
-          </div>
-
-          <div>
-            <label htmlFor="create-starts" className="block text-xs font-medium text-slate-700">
-              Starts At
-            </label>
-            <input
-              id="create-starts"
-              type="datetime-local"
-              required
-              value={createForm.startsAtLocal}
-              onChange={(e) => setCreateForm((p) => ({ ...p, startsAtLocal: e.target.value }))}
-              className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-            />
-          </div>
-
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label htmlFor="create-price" className="block text-xs font-medium text-slate-700">
-                Price ($)
-              </label>
-              <input
-                id="create-price"
-                type="text"
-                required
-                placeholder="49.99"
-                value={createForm.ticketPrice}
-                onChange={(e) => setCreateForm((p) => ({ ...p, ticketPrice: e.target.value }))}
-                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-              />
-            </div>
-
-            <div>
-              <label htmlFor="create-seats" className="block text-xs font-medium text-slate-700">
-                Total Seats
-              </label>
-              <input
-                id="create-seats"
-                type="number"
-                min={1}
-                step={1}
-                required
-                value={createForm.totalSeats}
-                onChange={(e) => setCreateForm((p) => ({ ...p, totalSeats: e.target.value }))}
-                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-              />
-            </div>
           </div>
 
           <div className="sm:col-span-2 lg:col-span-3">
@@ -378,84 +296,12 @@ export function AdminPage() {
             Seat totals are managed through the Add Seats action below.
           </p>
           <form onSubmit={handleSaveEdit} className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            <div>
-              <label htmlFor="edit-code" className="block text-xs font-medium text-slate-700">
-                Event Code
-              </label>
-              <input
-                id="edit-code"
-                type="text"
-                required
-                value={editForm.eventCode}
-                onChange={(e) => setEditForm((p) => ({ ...p, eventCode: e.target.value }))}
-                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
-              />
-            </div>
-            <div>
-              <label htmlFor="edit-name" className="block text-xs font-medium text-slate-700">
-                Name
-              </label>
-              <input
-                id="edit-name"
-                type="text"
-                required
-                value={editForm.name}
-                onChange={(e) => setEditForm((p) => ({ ...p, name: e.target.value }))}
-                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
-              />
-            </div>
-            <div>
-              <label htmlFor="edit-venue" className="block text-xs font-medium text-slate-700">
-                Venue
-              </label>
-              <input
-                id="edit-venue"
-                type="text"
-                required
-                value={editForm.venue}
-                onChange={(e) => setEditForm((p) => ({ ...p, venue: e.target.value }))}
-                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
-              />
-            </div>
-            <div>
-              <label htmlFor="edit-category" className="block text-xs font-medium text-slate-700">
-                Category
-              </label>
-              <input
-                id="edit-category"
-                type="text"
-                required
-                value={editForm.category}
-                onChange={(e) => setEditForm((p) => ({ ...p, category: e.target.value }))}
-                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
-              />
-            </div>
-            <div>
-              <label htmlFor="edit-starts" className="block text-xs font-medium text-slate-700">
-                Starts At
-              </label>
-              <input
-                id="edit-starts"
-                type="datetime-local"
-                required
-                value={editForm.startsAtLocal}
-                onChange={(e) => setEditForm((p) => ({ ...p, startsAtLocal: e.target.value }))}
-                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
-              />
-            </div>
-            <div>
-              <label htmlFor="edit-price" className="block text-xs font-medium text-slate-700">
-                Price ($)
-              </label>
-              <input
-                id="edit-price"
-                type="text"
-                required
-                value={editForm.ticketPrice}
-                onChange={(e) => setEditForm((p) => ({ ...p, ticketPrice: e.target.value }))}
-                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
-              />
-            </div>
+            <EventMetadataFields
+              idPrefix="edit"
+              values={editForm}
+              onChange={(field, value) => setEditForm((p) => ({ ...p, [field]: value }))}
+              inputClassName="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+            />
 
             <div className="flex gap-2 sm:col-span-2 lg:col-span-3">
               <button

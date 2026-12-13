@@ -1,4 +1,12 @@
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import { loginAccount, registerAccount, setUnauthorizedHandler } from '../api/client';
 import type { AuthResponse, User } from '../types/api';
 
@@ -55,10 +63,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setSession(null);
   }, []);
 
-  useEffect(() => {
-    setUnauthorizedHandler(() => logout);
+  const logoutRef = useRef(logout);
+  logoutRef.current = logout;
+
+  useLayoutEffect(() => {
+    setUnauthorizedHandler(() => logoutRef.current());
     return () => setUnauthorizedHandler(null);
-  }, [logout]);
+  }, []);
 
   const login = useCallback(
     async (email: string, password: string) => {

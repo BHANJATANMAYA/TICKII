@@ -2,7 +2,7 @@
 
 Full-stack TDD Event Ticket Booking System built as a TypeScript monorepo using npm workspaces (`apps/api` and `apps/web`).
 
-> **Status:** Phase 5 (Booking Cancellation API) complete; Frontend SPA and Playwright E2E pending subsequent phases.
+> **Status:** Phase 6 (React + Tailwind SPA) complete; Playwright E2E suite, screenshots, test report, and `My AI Usage` pending final polish phase.
 
 ## Planned Tech Stack
 
@@ -27,6 +27,12 @@ Full-stack TDD Event Ticket Booking System built as a TypeScript monorepo using 
   - `POST /api/bookings` *(JWT)* — accepts `{ eventId, ticketCount }` (positive integer), rejects past/started (`400`) or missing/soft-deleted (`404`) events, atomically decrements `availableSeats` inside a PostgreSQL transaction (returning `409` on insufficient seats), and stores a `CONFIRMED` booking with `unitPrice` snapshot, Decimal `totalPrice`, and `bookedAt` timestamp (`201` `{ booking }`).
   - `GET /api/bookings/me` *(JWT)* — returns the authenticated user's own bookings ordered newest first (`bookedAt DESC, id DESC`) with event summary (`200` `{ bookings }`).
   - `POST /api/bookings/:id/cancel` *(JWT, booking owner only)* — atomically transitions `CONFIRMED` → `CANCELLED` before `startsAt`, sets `cancelledAt`, preserves price snapshots, and restores exact `ticketCount` seats (`200` `{ booking }`, `403` for non-owners, `404` if missing, `400` if event started, `409` if already cancelled).
+- **Frontend SPA (`apps/web`)**:
+  - `/` — Public upcoming event discovery with search (`q`) and composable filters (`name`, `venue`, `category`, `date`, `startDate`, `endDate`, `minPrice`, `maxPrice`).
+  - `/events/:id` — Event details, seat availability, Decimal-safe total calculation, and booking reservation flow.
+  - `/login` & `/register` — Member authentication (registration strictly creates `USER` accounts; never exposes `ADMIN` role selection).
+  - `/bookings` — Authenticated user's booking history with pre-event cancellation.
+  - `/admin` — Admin-only console (`role === 'ADMIN'`) for creating, editing metadata, adding seats, and soft-deleting events.
 
 ## Repository Structure
 
@@ -73,13 +79,23 @@ Full-stack TDD Event Ticket Booking System built as a TypeScript monorepo using 
 5. **Run verification checks**:
    ```bash
    npm run test:api
+   npm run test:web
    npm run typecheck
    npm run build
    ```
-6. **Run API dev server**:
+6. **Run dev servers** (API on `:4000`, Vite SPA on `:5173` with `/api` proxy):
    ```bash
    npm run dev:api
+   npm run dev:web
    ```
+
+## Security & Admin Setup Notes
+
+- **JWT Storage Tradeoff**: The SPA stores the signed JWT and safe user profile in `localStorage` (`tickii_auth_session`) for straightforward stateless `Authorization: Bearer` API calls across page reloads, and automatically clears the session on `401` responses. A production hardening upgrade would move the JWT into an `HttpOnly; Secure; SameSite=Lax` cookie to mitigate XSS token theft.
+- **Local Admin Bootstrap**: Public `POST /api/auth/register` always creates a `USER` account and ignores/disallows self-promotion. To grant `ADMIN` access locally after registering a user, update the row directly in PostgreSQL:
+  ```bash
+  docker exec -it event-booking-postgres psql -U postgres -d event_booking -c "UPDATE users SET role = 'ADMIN' WHERE email = 'admin@example.com';"
+  ```
 
 ## Planned Deliverables (TODO)
 
@@ -88,9 +104,8 @@ Full-stack TDD Event Ticket Booking System built as a TypeScript monorepo using 
 - [x] Phase 3: Events Admin CRUD, Add Seats, and Upcoming Discovery/Search (`apps/api`) via TDD
 - [x] Phase 4: Bookings Creation & Own-Bookings Listing (`apps/api`) via TDD
 - [x] Phase 5: Booking Cancellation & Atomic Seat Restoration (`apps/api`) via TDD
-- [ ] Phase 6+: Frontend SPA (`apps/web`) & Playwright E2E Suite
-- [ ] React + Tailwind SPA (`apps/web`)
-- [ ] Playwright E2E test suite
+- [x] Phase 6: React + Tailwind SPA (`apps/web`)
+- [ ] Phase 7: Playwright E2E test suite
 - [ ] Test report summary
 - [ ] Application screenshots
 - [ ] **My AI Usage** section documenting AI collaboration workflow, tools, and prompts

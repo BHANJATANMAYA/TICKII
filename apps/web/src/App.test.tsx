@@ -4,6 +4,8 @@ import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import App from './App';
 
+const ROUTER_FUTURE = { v7_startTransition: true, v7_relativeSplatPath: true } as const;
+
 function jsonResponse(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
     status,
@@ -47,7 +49,10 @@ describe('TICKII SPA flows', () => {
       .mockResolvedValueOnce(jsonResponse({ events: [sampleEvent] }));
 
     render(
-      <MemoryRouter initialEntries={['/']}>
+      <MemoryRouter
+        initialEntries={['/']}
+        future={{ v7_startTransition: true, v7_relativeSplatPath: true }}
+      >
         <App />
       </MemoryRouter>,
     );
@@ -76,7 +81,7 @@ describe('TICKII SPA flows', () => {
     );
 
     render(
-      <MemoryRouter initialEntries={['/login']}>
+      <MemoryRouter initialEntries={['/login']} future={ROUTER_FUTURE}>
         <App />
       </MemoryRouter>,
     );
@@ -114,7 +119,7 @@ describe('TICKII SPA flows', () => {
       .mockResolvedValueOnce(jsonResponse({ event: { ...sampleEvent, availableSeats: 2 } }));
 
     render(
-      <MemoryRouter initialEntries={['/events/evt-1']}>
+      <MemoryRouter initialEntries={['/events/evt-1']} future={ROUTER_FUTURE}>
         <App />
       </MemoryRouter>,
     );
@@ -192,7 +197,7 @@ describe('TICKII SPA flows', () => {
       );
 
     render(
-      <MemoryRouter initialEntries={['/bookings']}>
+      <MemoryRouter initialEntries={['/bookings']} future={ROUTER_FUTURE}>
         <App />
       </MemoryRouter>,
     );
@@ -243,7 +248,7 @@ describe('TICKII SPA flows', () => {
       );
 
     render(
-      <MemoryRouter initialEntries={['/admin']}>
+      <MemoryRouter initialEntries={['/admin']} future={ROUTER_FUTURE}>
         <App />
       </MemoryRouter>,
     );
@@ -284,11 +289,61 @@ describe('TICKII SPA flows', () => {
     );
 
     render(
-      <MemoryRouter initialEntries={['/admin']}>
+      <MemoryRouter initialEntries={['/admin']} future={ROUTER_FUTURE}>
         <App />
       </MemoryRouter>,
     );
 
     expect(await screen.findByText(/admin access required/i)).toBeInTheDocument();
+  });
+
+  it('logs out and redirects to /login when an authenticated API call returns 401', async () => {
+    localStorage.setItem(
+      'tickii_auth_session',
+      JSON.stringify({
+        token: 'expired-jwt',
+        user: {
+          id: 'u-1',
+          name: 'Alice',
+          email: 'alice@example.com',
+          role: 'USER',
+          createdAt: pastDate(1),
+        },
+      }),
+    );
+
+    vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
+      jsonResponse({ error: 'Invalid or expired token' }, 401),
+    );
+
+    render(
+      <MemoryRouter
+        initialEntries={['/bookings']}
+        future={{ v7_startTransition: true, v7_relativeSplatPath: true }}
+      >
+        <App />
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByRole('heading', { name: /sign in/i })).toBeInTheDocument();
+    expect(localStorage.getItem('tickii_auth_session')).toBeNull();
+  });
+
+  it('shows Sold Out and hides booking form when event has zero available seats', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
+      jsonResponse({ event: { ...sampleEvent, availableSeats: 0 } }),
+    );
+
+    render(
+      <MemoryRouter
+        initialEntries={['/events/evt-1']}
+        future={{ v7_startTransition: true, v7_relativeSplatPath: true }}
+      >
+        <App />
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByText(/sold out/i)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /confirm booking/i })).not.toBeInTheDocument();
   });
 });
